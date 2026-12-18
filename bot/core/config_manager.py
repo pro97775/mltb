@@ -28,6 +28,7 @@ class Config:
     EXCLUDED_EXTENSIONS = ""
     INCLUDED_EXTENSIONS = ""
     FFMPEG_CMDS = {}
+    FFMPEG_CORES = 0
     FILELION_API = ""
     FILES_PER_BATCH = 0
     FILES_LINKS = False
@@ -61,6 +62,7 @@ class Config:
     SEARCH_LIMIT = 0
     SEARCH_PLUGINS = []
     SKIP_UPLOADED_FILES = True
+    SPLIT_EXT_SUFFIX = False
     STATUS_LIMIT = 4
     STATUS_UPDATE_INTERVAL = 15
     STOP_DUPLICATE = False

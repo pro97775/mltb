@@ -1,4 +1,5 @@
 from PIL import Image
+from json import loads
 from aiofiles.os import remove, path as aiopath, makedirs
 from asyncio import (
     create_subprocess_exec,
@@ -11,9 +12,9 @@ from re import search as re_search, escape
 from time import time
 from aioshutil import rmtree
 
-from ... import LOGGER, DOWNLOAD_DIR, threads, cores
+from ... import LOGGER, DOWNLOAD_DIR
 from ...core.config_manager import BinConfig
-from .bot_utils import cmd_exec, sync_to_async
+from .bot_utils import cmd_exec, sync_to_async, get_ffmpeg_cores, get_ffmpeg_threads
 from .files_utils import get_mime_type, is_archive, is_archive_split
 from .status_utils import time_to_seconds
 
@@ -54,7 +55,7 @@ async def get_media_info(path):
         LOGGER.error(f"Get Media Info: {e}. Mostly File not found! - File: {path}")
         return 0, None, None
     if result[0] and result[2] == 0:
-        fields = eval(result[0]).get("format")
+        fields = loads(result[0]).get("format")
         if fields is None:
             LOGGER.error(f"get_media_info: {result}")
             return 0, None, None
@@ -102,7 +103,7 @@ async def get_document_type(path):
             is_video = True
         return is_video, is_audio, is_image
     if result[0] and result[2] == 0:
-        fields = eval(result[0]).get("streams")
+        fields = loads(result[0]).get("streams")
         if fields is None:
             LOGGER.error(f"get_document_type: {result}")
             return is_video, is_audio, is_image
@@ -132,7 +133,7 @@ async def take_ss(video_file, ss_nb) -> bool:
             cmd = [
                 "taskset",
                 "-c",
-                f"{cores}",
+                get_ffmpeg_cores(),
                 BinConfig.FFMPEG_NAME,
                 "-hide_banner",
                 "-loglevel",
@@ -146,7 +147,7 @@ async def take_ss(video_file, ss_nb) -> bool:
                 "-frames:v",
                 "1",
                 "-threads",
-                f"{threads}",
+                str(get_ffmpeg_threads()),
                 output,
             ]
             cap_time += interval
@@ -178,7 +179,7 @@ async def get_audio_thumbnail(audio_file):
     cmd = [
         "taskset",
         "-c",
-        f"{cores}",
+        get_ffmpeg_cores(),
         BinConfig.FFMPEG_NAME,
         "-hide_banner",
         "-loglevel",
@@ -189,7 +190,7 @@ async def get_audio_thumbnail(audio_file):
         "-vcodec",
         "copy",
         "-threads",
-        f"{threads}",
+        str(get_ffmpeg_threads()),
         output,
     ]
     try:
@@ -219,7 +220,7 @@ async def get_video_thumbnail(video_file, duration):
     cmd = [
         "taskset",
         "-c",
-        f"{cores}",
+        get_ffmpeg_cores(),
         BinConfig.FFMPEG_NAME,
         "-hide_banner",
         "-loglevel",
@@ -235,7 +236,7 @@ async def get_video_thumbnail(video_file, duration):
         "-frames:v",
         "1",
         "-threads",
-        f"{threads}",
+        str(get_ffmpeg_threads()),
         output,
     ]
     try:
@@ -265,7 +266,7 @@ async def get_multiple_frames_thumbnail(video_file, layout, keep_screenshots):
     cmd = [
         "taskset",
         "-c",
-        f"{cores}",
+        get_ffmpeg_cores(),
         BinConfig.FFMPEG_NAME,
         "-hide_banner",
         "-loglevel",
@@ -283,7 +284,7 @@ async def get_multiple_frames_thumbnail(video_file, layout, keep_screenshots):
         "-f",
         "mjpeg",
         "-threads",
-        f"{threads}",
+        str(get_ffmpeg_threads()),
         output,
     ]
     try:
@@ -456,7 +457,7 @@ class FFMpeg:
             cmd = [
                 "taskset",
                 "-c",
-                f"{cores}",
+                get_ffmpeg_cores(),
                 BinConfig.FFMPEG_NAME,
                 "-hide_banner",
                 "-loglevel",
@@ -472,7 +473,7 @@ class FFMpeg:
                 "-c:a",
                 "aac",
                 "-threads",
-                f"{threads}",
+                str(get_ffmpeg_threads()),
                 output,
             ]
             if ext == "mp4":
@@ -485,7 +486,7 @@ class FFMpeg:
             cmd = [
                 "taskset",
                 "-c",
-                f"{cores}",
+                get_ffmpeg_cores(),
                 BinConfig.FFMPEG_NAME,
                 "-hide_banner",
                 "-loglevel",
@@ -499,7 +500,7 @@ class FFMpeg:
                 "-c",
                 "copy",
                 "-threads",
-                f"{threads}",
+                str(get_ffmpeg_threads()),
                 output,
             ]
         if self._listener.is_cancelled:
@@ -539,7 +540,7 @@ class FFMpeg:
         cmd = [
             "taskset",
             "-c",
-            f"{cores}",
+            get_ffmpeg_cores(),
             BinConfig.FFMPEG_NAME,
             "-hide_banner",
             "-loglevel",
@@ -549,7 +550,7 @@ class FFMpeg:
             "-i",
             audio_file,
             "-threads",
-            f"{threads}",
+            str(get_ffmpeg_threads()),
             output,
         ]
         if self._listener.is_cancelled:
@@ -612,7 +613,7 @@ class FFMpeg:
         cmd = [
             "taskset",
             "-c",
-            f"{cores}",
+            get_ffmpeg_cores(),
             BinConfig.FFMPEG_NAME,
             "-hide_banner",
             "-loglevel",
@@ -632,7 +633,7 @@ class FFMpeg:
             "-c:a",
             "aac",
             "-threads",
-            f"{threads}",
+            str(get_ffmpeg_threads()),
             output_file,
         ]
 
@@ -663,7 +664,7 @@ class FFMpeg:
                 await remove(output_file)
             return False
 
-    async def split(self, f_path, file_, parts, split_size):
+    async def split(self, f_path, file_, parts, split_size, split_ext_suffix=False):
         self.clear()
         multi_streams = True
         self._total_time = duration = (await get_media_info(f_path))[0]
@@ -672,11 +673,14 @@ class FFMpeg:
         start_time = 0
         i = 1
         while i <= parts or start_time < duration - 4:
-            out_path = f_path.replace(file_, f"{base_name}.part{i:03}{extension}")
+            if split_ext_suffix:
+                out_path = f_path.replace(file_, f"{file_}.{i:03}")
+            else:
+                out_path = f_path.replace(file_, f"{base_name}.part{i:03}{extension}")
             cmd = [
                 "taskset",
                 "-c",
-                f"{cores}",
+                get_ffmpeg_cores(),
                 BinConfig.FFMPEG_NAME,
                 "-hide_banner",
                 "-loglevel",
@@ -700,7 +704,7 @@ class FFMpeg:
                 "-c",
                 "copy",
                 "-threads",
-                f"{threads}",
+                str(get_ffmpeg_threads()),
                 out_path,
             ]
             if not multi_streams:

@@ -13,7 +13,6 @@ from logging import (
     ERROR,
 )
 from time import time
-from os import cpu_count
 
 getLogger("requests").setLevel(WARNING)
 getLogger("urllib3").setLevel(WARNING)
@@ -34,9 +33,6 @@ basicConfig(
 )
 
 LOGGER = getLogger(__name__)
-cpu_no = cpu_count()
-threads = max(1, cpu_no // 2)
-cores = ",".join(str(i) for i in reversed(range(threads)))
 
 DOWNLOAD_DIR = "/app/downloads/"
 intervals = {"status": {}, "qb": "", "stopAll": False}

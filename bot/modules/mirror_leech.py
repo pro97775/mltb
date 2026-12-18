@@ -104,6 +104,7 @@ class Mirror(TaskListener):
             "-ut": False,
             "-ad": False,
             "-tb": False,
+            "-ses": False,
             "-i": 0,
             "-sp": 0,
             "link": "",
@@ -152,6 +153,7 @@ class Mirror(TaskListener):
         self.user_trans = args["-ut"]
         self.is_alldebrid = args["-ad"]
         self.is_torbox = args["-tb"]
+        self.split_ext_suffix = args["-ses"]
         self.ffmpeg_cmds = args["-ff"]
 
         headers = args["-h"]

@@ -1,4 +1,5 @@
 from aiofiles.os import path as aiopath, remove, makedirs, listdir
+from ast import literal_eval
 from aiofiles import open as aiopen
 from asyncio import sleep, gather
 from os import walk, path as ospath
@@ -23,11 +24,15 @@ from .. import (
     cpu_eater_lock,
     intervals,
     DOWNLOAD_DIR,
-    cores,
 )
 from ..core.config_manager import Config, BinConfig
 from ..core.telegram_manager import TgClient
-from .ext_utils.bot_utils import new_task, sync_to_async, get_size_bytes
+from .ext_utils.bot_utils import (
+    new_task,
+    sync_to_async,
+    get_size_bytes,
+    get_ffmpeg_cores,
+)
 from .ext_utils.bulk_links import extract_bulk_links
 from .ext_utils.file_types import normalize_types
 from .mirror_leech_utils.gdrive_utils.list import GoogleDriveList
@@ -104,6 +109,7 @@ class TaskConfig:
         self.is_buzzheavier = False
         self.is_gofile = False
         self.equal_splits = False
+        self.split_ext_suffix = False
         self.user_transmission = False
         self.hybrid_leech = False
         self.extract = False
@@ -338,6 +344,16 @@ class TaskConfig:
         default_upload = (
             self.user_dict.get("DEFAULT_UPLOAD", "") or Config.DEFAULT_UPLOAD
         )
+        if self.is_leech:
+            if (
+                self.up_dest == "gf"
+                or self.up_dest == "bh"
+                or self.up_dest.startswith(("bh:", "mt:bh:"))
+            ):
+                raise ValueError(
+                    "GoFile/BuzzHeavier uploads are mirror-only, use /mirror instead of leech!"
+                )
+            default_upload = ""
         if (
             default_upload == "bh"
             or self.up_dest == "bh"
@@ -591,6 +607,12 @@ class TaskConfig:
                 or Config.EQUAL_SPLITS
                 and "EQUAL_SPLITS" not in self.user_dict
             )
+            self.split_ext_suffix = (
+                self.split_ext_suffix
+                or self.user_dict.get("SPLIT_EXT_SUFFIX")
+                or Config.SPLIT_EXT_SUFFIX
+                and "SPLIT_EXT_SUFFIX" not in self.user_dict
+            )
             self.max_split_size = (
                 TgClient.MAX_SPLIT_SIZE
                 if self.user_transmission and TgClient.IS_PREMIUM_USER
@@ -631,7 +653,7 @@ class TaskConfig:
                     if self.clone_dump_chats.startswith(
                         "["
                     ) and self.clone_dump_chats.endswith("]"):
-                        self.clone_dump_chats = eval(self.clone_dump_chats)
+                        self.clone_dump_chats = literal_eval(self.clone_dump_chats)
                     else:
                         self.clone_dump_chats = [self.clone_dump_chats]
                 temp_dict = {}
@@ -841,7 +863,7 @@ class TaskConfig:
                 cmd = [
                     "taskset",
                     "-c",
-                    f"{cores}",
+                    get_ffmpeg_cores(),
                     BinConfig.FFMPEG_NAME,
                     "-hide_banner",
                     "-loglevel",
@@ -1312,7 +1334,9 @@ class TaskConfig:
                     split_size = self.split_size
                 if not self.as_doc and (await get_document_type(f_path))[0]:
                     self.progress = True
-                    res = await ffmpeg.split(f_path, file_, parts, split_size)
+                    res = await ffmpeg.split(
+                        f_path, file_, parts, split_size, self.split_ext_suffix
+                    )
                 else:
                     self.progress = False
                     res = await split_file(f_path, split_size, self)
