@@ -526,7 +526,11 @@ class BatchRunner:
             split_size = (job.size // parts) + (job.size % parts)
         if not self.listener.as_doc and (await get_document_type(file_path))[0]:
             return await FFMpeg(self.listener).split(
-                file_path, job.name, parts, split_size
+                file_path,
+                job.name,
+                parts,
+                split_size,
+                self.listener.split_ext_suffix,
             )
         return await split_file(file_path, split_size, self.listener)
 

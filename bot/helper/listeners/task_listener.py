@@ -401,8 +401,11 @@ class TaskListener(TaskConfig):
                 pmsg += "⋗ <i>File(s) have been sent to User PM</i>\n\n"
                 if self.is_super_chat:
                     await send_message(self.message, pmsg)
-            if not files and not self.is_super_chat:
-                await send_message(self.message, msg)
+            if not files:
+                to_chat = (
+                    self.user_id if self.bot_pm and self.is_super_chat else self.message
+                )
+                await send_message(to_chat, msg)
             else:
                 log_chat = self.user_id if self.bot_pm else self.message
                 msg += "〶 <b><u>Files List :</u></b>\n"
