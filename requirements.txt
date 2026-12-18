@@ -21,7 +21,7 @@ natsort
 pillow
 psutil
 pymongo
-kurigram
+wzgram
 python-magic
 requests
 telegraph
