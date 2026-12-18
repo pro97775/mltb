@@ -26,7 +26,6 @@ python-magic
 requests
 telegraph
 tenacity
-warpcrypto
 urllib3
 uvicorn
 uvloop
