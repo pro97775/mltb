@@ -4,6 +4,7 @@ OWNER_ID = 0
 TELEGRAM_API = 0
 TELEGRAM_HASH = ""
 # OPTIONAL CONFIG
+BOT_PM = False
 TG_PROXY = {}
 USER_SESSION_STRING = ""
 CMD_SUFFIX = ""
@@ -21,13 +22,18 @@ BUZZHEAVIER_ACCOUNT_ID = ""
 BUZZHEAVIER_FOLDER_ID = ""
 GOFILE_API_KEY = ""
 TLDV_TOKEN = ""
+# Instagram downloader API token (optional)
+INSTADL_API = ""
 EXCLUDED_EXTENSIONS = ""
 INCLUDED_EXTENSIONS = ""
-INCOMPLETE_TASK_NOTIFIER = False
+# Notify about incomplete tasks after restart / auto-resume them
+INC_TASK_NOTIFY = False
+INC_TASK_RESUME = False
 YT_DLP_OPTIONS = ""
 GALLERY_DL_OPTIONS = ""
 USE_SERVICE_ACCOUNTS = False
 NAME_SUBSTITUTE = r""
+FFMPEG_CORES = 0
 FFMPEG_CMDS = {"merge": ["-f concat -safe 0 -i mltb.txt -c copy mltb.mp4 -del"]}
 UPLOAD_PATHS = {}
 # GDrive Tools
@@ -42,33 +48,6 @@ RCLONE_SERVE_URL = ""
 RCLONE_SERVE_PORT = 0
 RCLONE_SERVE_USER = ""
 RCLONE_SERVE_PASS = ""
-# JDownloader
-JD_EMAIL = ""
-JD_PASS = ""
-# Sabnzbd
-USENET_SERVERS = [
-    {
-        "name": "main",
-        "host": "",
-        "port": 563,
-        "timeout": 60,
-        "username": "",
-        "password": "",
-        "connections": 8,
-        "ssl": 1,
-        "ssl_verify": 2,
-        "ssl_ciphers": "",
-        "enable": 1,
-        "required": 0,
-        "optional": 0,
-        "retention": 0,
-        "send_group": 0,
-        "priority": 0,
-    }
-]
-# Nzb search
-HYDRA_IP = ""
-HYDRA_API_KEY = ""
 # Update
 UPSTREAM_REPO = ""
 UPSTREAM_BRANCH = "master"
@@ -76,6 +55,7 @@ UPSTREAM_BRANCH = "master"
 LEECH_SPLIT_SIZE = 0
 AS_DOCUMENT = False
 EQUAL_SPLITS = False
+SPLIT_EXT_SUFFIX = False
 MEDIA_GROUP = False
 USER_TRANSMISSION = False
 HYBRID_LEECH = False
@@ -86,6 +66,13 @@ THUMBNAIL_LAYOUT = ""
 FILES_LINKS = False
 # qBittorrent/Aria2c
 TORRENT_TIMEOUT = 0
+# Torrent batching (0 = disabled). Files per batch and/or bytes per batch
+FILES_PER_BATCH = 0
+BATCH_MAX_SIZE = 0
+# Only download these file types in batch mode (space/comma separated: video audio photo document apps); empty = all
+TORRENT_FILE_TYPES = ""
+# Skip files already uploaded for this torrent (tracked in MongoDB)
+SKIP_UPLOADED_FILES = True
 BASE_URL = ""
 BASE_URL_PORT = 0
 WEB_PINCODE = False
@@ -100,4 +87,22 @@ RSS_SIZE_LIMIT = 0
 # Torrent Search
 SEARCH_API_LINK = ""
 SEARCH_LIMIT = 0
-SEARCH_PLUGINS = []
+SEARCH_PLUGINS = [
+    "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/piratebay.py",
+    "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/limetorrents.py",
+    "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/torlock.py",
+    "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/torrentscsv.py",
+    "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/eztv.py",
+    "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/torrentproject.py",
+    "https://raw.githubusercontent.com/MaurizioRicci/qBittorrent_search_engines/master/kickass_torrent.py",
+    "https://raw.githubusercontent.com/MaurizioRicci/qBittorrent_search_engines/master/yts_am.py",
+    "https://raw.githubusercontent.com/MadeOfMagicAndWires/qBit-plugins/master/engines/linuxtracker.py",
+    "https://raw.githubusercontent.com/MadeOfMagicAndWires/qBit-plugins/master/engines/nyaasi.py",
+    "https://raw.githubusercontent.com/LightDestory/qBittorrent-Search-Plugins/master/src/engines/ettv.py",
+    "https://raw.githubusercontent.com/LightDestory/qBittorrent-Search-Plugins/master/src/engines/glotorrents.py",
+    "https://raw.githubusercontent.com/LightDestory/qBittorrent-Search-Plugins/master/src/engines/thepiratebay.py",
+    "https://raw.githubusercontent.com/v1k45/1337x-qBittorrent-search-plugin/master/leetx.py",
+    "https://raw.githubusercontent.com/nindogo/qbtSearchScripts/master/magnetdl.py",
+    "https://raw.githubusercontent.com/msagca/qbittorrent_plugins/main/uniondht.py",
+    "https://raw.githubusercontent.com/khensolomon/leyts/master/yts.py",
+]
