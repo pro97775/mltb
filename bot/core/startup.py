@@ -1,7 +1,16 @@
 from aiofiles.os import path as aiopath, remove, makedirs
 from aiofiles import open as aiopen
 from aioshutil import rmtree
-from asyncio import create_subprocess_exec, create_subprocess_shell
+from asyncio import (
+    TimeoutError,
+    create_subprocess_exec,
+    create_subprocess_shell,
+    gather,
+    get_running_loop,
+    open_connection,
+    sleep,
+    wait_for,
+)
 from importlib import import_module
 from os import getenv
 
@@ -32,6 +41,27 @@ def _force_recheck_off(options, live=None):
     for key in _RECHECK_KEYS:
         if key in options or (live is not None and key in live):
             options[key] = False
+
+
+async def _wait_for_local_service(service_name, port, timeout=30, interval=0.25):
+    loop = get_running_loop()
+    deadline = loop.time() + timeout
+
+    while (remaining := deadline - loop.time()) > 0:
+        try:
+            _, writer = await wait_for(
+                open_connection("127.0.0.1", port), timeout=min(1, remaining)
+            )
+        except (OSError, TimeoutError):
+            await sleep(min(interval, remaining))
+        else:
+            writer.close()
+            await writer.wait_closed()
+            return
+
+    raise RuntimeError(
+        f"{service_name} did not start on 127.0.0.1:{port} within {timeout} seconds"
+    )
 
 
 async def update_qb_options():
@@ -238,11 +268,16 @@ async def load_configurations():
         async with aiopen(".netrc", "w"):
             pass
 
-    await (
-        await create_subprocess_shell(
-            f"chmod 600 .netrc && cp .netrc /root/.netrc && chmod +x services.sh && ./services.sh {BinConfig.ARIA2_NAME} {BinConfig.QBIT_NAME}"
-        )
-    ).wait()
+    services = await create_subprocess_shell(
+        f"chmod 600 .netrc && cp .netrc /root/.netrc && chmod +x services.sh && ./services.sh {BinConfig.ARIA2_NAME} {BinConfig.QBIT_NAME}"
+    )
+    if await services.wait():
+        raise RuntimeError("Failed to start aria2 and qBittorrent services")
+
+    await gather(
+        _wait_for_local_service("aria2 RPC", 6800),
+        _wait_for_local_service("qBittorrent WebUI", 8090),
+    )
 
     web_port = getenv("PORT") or Config.BASE_URL_PORT or 80
     if Config.BASE_URL or getenv("PORT"):
