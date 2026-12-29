@@ -1,8 +1,7 @@
-# FROM pro97775/mltb-prebuild:aria2qbit  this working perfectly
-FROM pro97775/mltb-prebuild:laria2-qbit1
+FROM pro97775/mltb-prebuild:aria2qbit
 
 WORKDIR /app
-RUN chmod 777 /app
+RUN chmod 755 /app && mkdir -p /app/downloads && chmod 700 /app/downloads
 
 RUN python3 -m venv appenv
 

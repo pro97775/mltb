@@ -1,4 +1,3 @@
-asyncio
 aiofiles
 aioshutil
 anytree
@@ -6,6 +5,7 @@ apscheduler
 aioaria2
 aioqbt
 cloudscraper
+curl_cffi
 dnspython
 fastapi
 feedparser
@@ -17,7 +17,6 @@ httpx
 jinja2
 lxml
 natsort
-par2cmdline-turbo
 pillow
 psutil
 pymongo
@@ -26,6 +25,7 @@ python-magic
 requests
 telegraph
 tenacity
+tgcrypto
 urllib3
 uvicorn
 uvloop

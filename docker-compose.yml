@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    command: bash start.sh
+    restart: on-failure
+    network_mode: "host"
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

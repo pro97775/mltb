@@ -1,9 +1,9 @@
 #!/bin/bash
+set -euo pipefail
 ARIA2C=${1:-blitzfetcher}
 QBIT=${2:-stormtorrent}
-SABNZBDPLUS=${3:-newsripper}
 
-tracker_list=$(curl -Ns https://ngosang.github.io/trackerslist/trackers_all_http.txt | awk '$0' | tr '\n\n' ',')
+tracker_list=$(curl -Ns --connect-timeout 10 --max-time 30 https://ngosang.github.io/trackerslist/trackers_all_http.txt | awk 'NF' | paste -sd ',' - || true)
 
 cat <<CONF > .svc_rpc.conf
 allow-overwrite=true
@@ -11,7 +11,7 @@ auto-file-renaming=true
 bt-enable-lpd=true
 bt-detach-seed-only=true
 bt-remove-unselected-file=true
-bt-tracker=[$tracker_list]
+bt-tracker=$tracker_list
 bt-max-peers=0
 enable-rpc=true
 rpc-max-request-size=1024M
@@ -25,7 +25,6 @@ disk-cache=40M
 force-save=true
 min-split-size=10M
 follow-torrent=mem
-check-certificate=false
 optimize-concurrent-downloads=true
 http-accept-gzip=true
 max-file-not-found=0
@@ -41,6 +40,5 @@ max-upload-limit=1K
 CONF
 
 chmod 600 .svc_rpc.conf
-$ARIA2C --conf-path=.svc_rpc.conf --daemon=true
-$QBIT -d --profile="$(pwd)"
-$SABNZBDPLUS -f sabnzbd/SABnzbd.ini -s :::8070 -b 0 -d -c -l 0 --console
+"$ARIA2C" --conf-path=.svc_rpc.conf --daemon=true
+"$QBIT" -d --profile="$(pwd)"

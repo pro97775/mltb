@@ -11,10 +11,14 @@ from logging import (
     ERROR,
 )
 from os import path, remove, getenv
+from re import fullmatch
+from shutil import rmtree
+from urllib.parse import urlparse
 from pymongo.mongo_client import MongoClient
 from pymongo.server_api import ServerApi
 from subprocess import run as srun
 from typing import Dict, Any
+from types import ModuleType
 
 getLogger("pymongo").setLevel(ERROR)
 
@@ -41,6 +45,8 @@ def load_config() -> Dict[str, Any]:
             key: value.strip() if isinstance(value, str) else value
             for key, value in vars(settings).items()
             if not key.startswith("__")
+            and not isinstance(value, ModuleType)
+            and not callable(value)
         }
     except ModuleNotFoundError:
         log_info("Config module not found, loading from environment variables...")
@@ -73,8 +79,8 @@ if DATABASE_URL := config_file.get("DATABASE_URL", "").strip():
         if (
             old_config is not None and old_config == config_file or old_config is None
         ) and config_dict is not None:
-            config_file["UPSTREAM_REPO"] = config_dict["UPSTREAM_REPO"]
-            config_file["UPSTREAM_BRANCH"] = config_dict["UPSTREAM_BRANCH"]
+            config_file["UPSTREAM_REPO"] = config_dict.get("UPSTREAM_REPO", "")
+            config_file["UPSTREAM_BRANCH"] = config_dict.get("UPSTREAM_BRANCH", "master")
         conn.close()
     except Exception as e:
         log_error(f"Database ERROR: {e}")
@@ -83,27 +89,50 @@ UPSTREAM_REPO = config_file.get("UPSTREAM_REPO", "").strip()
 
 UPSTREAM_BRANCH = config_file.get("UPSTREAM_BRANCH", "").strip() or "master"
 
-if UPSTREAM_REPO and "anasty17/mirror-leech-telegram-bot" not in UPSTREAM_REPO:
-    if path.exists(".git"):
-        srun(["rm", "-rf", ".git"])
+def _is_valid_repo_url(repo: str) -> bool:
+    if not repo or repo.startswith("-") or any(ch.isspace() for ch in repo):
+        return False
+    parsed = urlparse(repo)
+    return parsed.scheme in ("http", "https", "git", "ssh") and bool(parsed.netloc)
 
-    update = srun(
-        [
-            f"git init -q \
-                     && git config --global user.email deploy@cloudworker.local \
-                     && git config --global user.name cloudworker \
-                     && git add . ':!config.py' \
-                     && git commit -sm update -q \
-                     && git remote add origin {UPSTREAM_REPO} \
-                     && git fetch origin -q \
-                     && git reset --hard origin/{UPSTREAM_BRANCH} -q"
-        ],
-        shell=True,
+
+def _is_valid_branch(branch: str) -> bool:
+    return bool(
+        branch
+        and not branch.startswith("-")
+        and ".." not in branch
+        and fullmatch(r"[A-Za-z0-9._/-]+", branch)
     )
 
-    if update.returncode == 0:
-        log_info("Successfully updated with latest commit from UPSTREAM_REPO")
+
+def _run_git_update(repo: str, branch: str) -> bool:
+    commands = [
+        ["git", "init", "-q"],
+        ["git", "config", "--global", "user.email", "deploy@cloudworker.local"],
+        ["git", "config", "--global", "user.name", "cloudworker"],
+        ["git", "add", "."],
+        ["git", "commit", "-sm", "update", "-q"],
+        ["git", "remote", "add", "origin", repo],
+        ["git", "fetch", "origin", "-q"],
+        ["git", "reset", "--hard", f"origin/{branch}", "-q"],
+    ]
+    for cmd in commands:
+        result = srun(cmd, shell=False, check=False)
+        if result.returncode != 0:
+            return False
+    return True
+
+
+if UPSTREAM_REPO and "anasty17/mirror-leech-telegram-bot" not in UPSTREAM_REPO:
+    if not _is_valid_repo_url(UPSTREAM_REPO) or not _is_valid_branch(UPSTREAM_BRANCH):
+        log_error("Invalid UPSTREAM_REPO or UPSTREAM_BRANCH; skipping update!")
     else:
-        log_error(
-            "Something went wrong while updating, check UPSTREAM_REPO if valid or not!"
-        )
+        if path.exists(".git"):
+            rmtree(".git", ignore_errors=True)
+
+        if _run_git_update(UPSTREAM_REPO, UPSTREAM_BRANCH):
+            log_info("Successfully updated with latest commit from UPSTREAM_REPO")
+        else:
+            log_error(
+                "Something went wrong while updating, check UPSTREAM_REPO if valid or not!"
+            )
